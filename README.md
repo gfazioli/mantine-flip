@@ -1,6 +1,6 @@
 # Mantine Flip Component
 
-<img alt="Mantine Flip" src="https://github.com/gfazioli/mantine-flip/blob/master/logo.jpeg" />
+<img alt="Mantine Flip" src="https://mantine-extensions.vercel.app/images/mantine-flip.jpeg" />
 
 <div align="center">
 
@@ -100,7 +100,3 @@ Open source thrives when those who benefit can give back—even a small monthly 
 Your help truly matters.
 
 💚 [Become a sponsor](https://github.com/sponsors/gfazioli?o=esc) today and help me keep this project reliable, up‑to‑date, and growing for everyone.
-
----
-
-https://github.com/user-attachments/assets/cc968450-9d8c-4b16-be58-a6766597742e
