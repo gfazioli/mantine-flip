@@ -31,6 +31,12 @@ It requires **Mantine 9.x** and **React 19**.
 >
 > → [Demo and Documentation](https://gfazioli.github.io/mantine-flip/) → [More Mantine Components](https://mantine-extensions.vercel.app/)
 
+## Video tutorial
+
+[![Add a flip card to your page | Mantine Extensions Tutorial 21](https://i.ytimg.com/vi/L5nem-MCSv4/maxresdefault.jpg)](https://www.youtube.com/watch?v=L5nem-MCSv4)
+
+**Add a flip card to your page** (2:22): install Flip, turn a picture into a postcard with a back to write on, give it the height it needs, put a button on each side with Flip.Target, set the pace and the depth of the turn with duration and perspective, move the focus to the side that shows, skip the turn for people who ask for less motion, and turn the card from your own code. More in the [Mantine Extensions Tutorials](https://www.youtube.com/playlist?list=PLdYqZHmBU1Bk) playlist.
+
 ## Installation
 
 ```sh
