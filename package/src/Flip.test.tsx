@@ -217,6 +217,83 @@ describe('Flip', () => {
     expect(backFace).toHaveAttribute('inert');
   });
 
+  it('calls onTransitionEnd once per zero-duration flip with the active face mounted', () => {
+    const onTransitionEnd = jest.fn(() => screen.queryByRole('textbox')?.focus());
+    const card = (flipped: boolean) => (
+      <Flip flipped={flipped} lazyBack duration={0} onTransitionEnd={onTransitionEnd}>
+        <div>Front</div>
+        <input />
+      </Flip>
+    );
+
+    const { rerender } = render(card(false));
+    expect(onTransitionEnd).not.toHaveBeenCalled();
+
+    rerender(<>{card(true)}</>);
+    expect(onTransitionEnd).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('textbox')).toHaveFocus();
+
+    rerender(<>{card(true)}</>);
+    expect(onTransitionEnd).toHaveBeenCalledTimes(1);
+
+    rerender(<>{card(false)}</>);
+    expect(onTransitionEnd).toHaveBeenCalledTimes(2);
+  });
+
+  it('completes the rotation before the callback restores animation', async () => {
+    const onTransitionEnd = jest.fn();
+
+    function Card() {
+      const [duration, setDuration] = React.useState(0);
+      return (
+        <Flip
+          duration={duration}
+          onTransitionEnd={() => {
+            onTransitionEnd(flipContainer.style.transform);
+            setDuration(0.15);
+          }}
+        >
+          <Flip.Target>
+            <Button>Show back</Button>
+          </Flip.Target>
+          <div>Back</div>
+        </Flip>
+      );
+    }
+
+    const { container } = render(<Card />);
+    const flipContainer = container.querySelector<HTMLElement>('[class*="flip-container"]')!;
+    await userEvent.click(screen.getByText('Show back'));
+    expect(onTransitionEnd).toHaveBeenCalledWith('rotateY(-180deg)');
+
+    const event = new Event('transitionend', { bubbles: true });
+    Object.defineProperty(event, 'propertyName', { value: 'transform' });
+    flipContainer.dispatchEvent(event);
+    expect(onTransitionEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it('finishes an animated flip once when duration changes to zero mid-turn', () => {
+    const onTransitionEnd = jest.fn();
+    const card = (flipped: boolean, duration: number) => (
+      <Flip flipped={flipped} duration={duration} onTransitionEnd={onTransitionEnd}>
+        <div>Front</div>
+        <div>Back</div>
+      </Flip>
+    );
+
+    const { container, rerender } = render(card(false, 0.45));
+    rerender(<>{card(true, 0.45)}</>);
+    rerender(<>{card(true, 0)}</>);
+    expect(onTransitionEnd).not.toHaveBeenCalled();
+
+    const flipContainer = container.querySelector('[class*="flip-container"]')!;
+    const event = new Event('transitionend', { bubbles: true });
+    Object.defineProperty(event, 'propertyName', { value: 'transform' });
+    flipContainer.dispatchEvent(event);
+    flipContainer.dispatchEvent(event);
+    expect(onTransitionEnd).toHaveBeenCalledTimes(1);
+  });
+
   it('onTransitionEnd fires on transform transition end', () => {
     const onTransitionEnd = jest.fn();
     const { container } = render(
