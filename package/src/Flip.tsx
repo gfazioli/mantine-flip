@@ -65,7 +65,7 @@ export interface FlipBaseProps {
   /** Called when Flip is shown front side */
   onFront?: () => void;
 
-  /** Called when the flip transition animation ends */
+  /** Called when the flip ends, including when duration is 0 */
   onTransitionEnd?: () => void;
 
   /** When true, flip is disabled and Flip.Target clicks are ignored. Default `false` */
@@ -191,6 +191,21 @@ export const Flip = polymorphicFactory<FlipFactory>((_props) => {
   });
 
   const directionResetRef = useRef(false);
+  const completionRef = useRef<'animated' | 'pending' | 'done'>('animated');
+
+  const completeFlip = useCallback(() => {
+    completionRef.current = 'done';
+    onTransitionEnd?.();
+  }, [onTransitionEnd]);
+
+  // Wait for the new transform to reach the DOM before a callback can restore animation.
+  useDidUpdate(() => {
+    if (completionRef.current === 'pending') {
+      completeFlip();
+    } else {
+      completionRef.current = 'animated';
+    }
+  }, [rotateValue]);
 
   useDidUpdate(() => {
     if (_flipped) {
@@ -210,7 +225,12 @@ export const Flip = polymorphicFactory<FlipFactory>((_props) => {
   }, [directionFlipIn, directionFlipOut, direction]);
 
   useDidUpdate(() => {
+    completionRef.current = duration === 0 ? 'pending' : 'animated';
     if (directionResetRef.current) {
+      // A direction reset can commit the front rotation together with the face change.
+      if (duration === 0 && rotateValue === 0) {
+        completeFlip();
+      }
       directionResetRef.current = false;
       return;
     }
@@ -304,11 +324,15 @@ export const Flip = polymorphicFactory<FlipFactory>((_props) => {
 
   const handleTransitionEnd = useCallback(
     (event: React.TransitionEvent<HTMLDivElement>) => {
-      if (event.propertyName === 'transform' && event.target === event.currentTarget) {
-        onTransitionEnd?.();
+      if (
+        completionRef.current === 'animated' &&
+        event.propertyName === 'transform' &&
+        event.target === event.currentTarget
+      ) {
+        completeFlip();
       }
     },
-    [onTransitionEnd]
+    [completeFlip]
   );
 
   // Swipe gesture support
@@ -381,7 +405,7 @@ export const Flip = polymorphicFactory<FlipFactory>((_props) => {
             {...getStyles('flip-back-face', { style: backRotationStyle })}
             inert={!_flipped || undefined}
           >
-            {backMountedRef.current ? backChild : null}
+            {_flipped || backMountedRef.current ? backChild : null}
           </div>
         </div>
       </Box>
