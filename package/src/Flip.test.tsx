@@ -454,6 +454,22 @@ describe('Flip', () => {
       expect(faces(container).front).toHaveFocus();
     });
 
+    it('goes to the front face when the back was opened from outside the card', () => {
+      const card = (flipped: boolean) => (
+        <>
+          <button type="button">Outside</button>
+          <Card flipped={flipped} />
+        </>
+      );
+      const { container, rerender } = render(card(false));
+      screen.getByText('Show back').focus();
+      screen.getByText('Outside').focus();
+      rerender(<>{card(true)}</>);
+      screen.getByText('Show front').focus();
+      rerender(<>{card(false)}</>);
+      expect(faces(container).front).toHaveFocus();
+    });
+
     it('stays where it is when it is outside the card', () => {
       const card = (flipped: boolean) => (
         <>
@@ -502,13 +518,22 @@ describe('Flip', () => {
           <Flip.Target>
             <button type="button">Edit</button>
           </Flip.Target>
-          {/* oxlint-disable-next-line jsx-a11y/no-autofocus */}
-          <input autoFocus />
+          <div>
+            {/* oxlint-disable-next-line jsx-a11y/no-autofocus */}
+            <input autoFocus />
+            <Flip.Target>
+              <button type="button">Done</button>
+            </Flip.Target>
+          </div>
         </Flip>
       );
       screen.getByText('Edit').focus();
       await userEvent.keyboard('{Enter}');
       expect(screen.getByRole('textbox')).toHaveFocus();
+
+      await userEvent.tab();
+      await userEvent.keyboard('{Enter}');
+      expect(screen.getByText('Edit')).toHaveFocus();
     });
   });
 

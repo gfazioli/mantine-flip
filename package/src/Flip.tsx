@@ -248,12 +248,14 @@ export const Flip = polymorphicFactory<FlipFactory>((_props) => {
     const hidden = _flipped ? frontRef.current : backRef.current;
     const shown = _flipped ? backRef.current : frontRef.current;
     const active = getActiveElement(hidden);
-    const focusLeaves = !!hidden?.contains(active);
 
-    if (focusLeaves && shown) {
+    // Opened from elsewhere on the page: nothing on the front to go back to
+    if (_flipped && !rootRef.current?.contains(active)) {
+      openerRef.current = null;
+    }
+    if (shown && hidden?.contains(active)) {
       moveFocus(shown, _flipped ? null : openerRef.current);
     }
-    openerRef.current = _flipped && focusLeaves ? active : null;
 
     setSettledFlipped(_flipped);
   }, [_flipped]);
@@ -445,6 +447,10 @@ export const Flip = polymorphicFactory<FlipFactory>((_props) => {
             ref={frontRef}
             {...getStyles('flip-front-face', { style: { zIndex: 0 }, focusable: true })}
             inert={(_flipped && settledFlipped) || undefined}
+            // Kept here, as content that mounts on the back can take the focus before any effect
+            onFocus={(event) => {
+              openerRef.current = event.target;
+            }}
           >
             {frontChild}
           </div>
