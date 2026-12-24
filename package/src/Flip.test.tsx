@@ -1,7 +1,7 @@
 import { render, screen, userEvent } from '@mantine-tests/core';
 import { Button } from '@mantine/core';
 import React from 'react';
-import { Flip } from './Flip';
+import { Flip, FlipProps } from './Flip';
 
 describe('Flip', () => {
   it('renders without crashing', () => {
@@ -368,5 +368,171 @@ describe('Flip', () => {
     );
 
     expect(screen.getByText('Back Content')).toBeInTheDocument();
+  });
+
+  describe('focus', () => {
+    const faces = (container: HTMLElement) => ({
+      front: container.querySelector<HTMLElement>('[class*="flip-front-face"]')!,
+      back: container.querySelector<HTMLElement>('[class*="flip-back-face"]')!,
+    });
+
+    const Card = (props: Partial<FlipProps>) => (
+      <Flip {...props}>
+        <div>
+          <input aria-label="On the front" />
+          <Flip.Target>
+            <button type="button">Show back</button>
+          </Flip.Target>
+        </div>
+        <div>
+          <input aria-label="On the back" />
+          <Flip.Target>
+            <button type="button">Show front</button>
+          </Flip.Target>
+        </div>
+      </Flip>
+    );
+
+    it.each([0.8, 0])('follows a keyboard turn in both directions (duration %s)', async (d) => {
+      const { container } = render(<Card duration={d} />);
+      const { front, back } = faces(container);
+
+      screen.getByText('Show back').focus();
+      await userEvent.keyboard('{Enter}');
+      expect(back).toHaveFocus();
+      expect(front).toHaveAttribute('inert');
+      expect(back).not.toHaveAttribute('inert');
+
+      // The window loses the focus and gets it back
+      back.dispatchEvent(new FocusEvent('blur'));
+      expect(back).toHaveAttribute('tabindex', '-1');
+
+      await userEvent.tab();
+      expect(screen.getByLabelText('On the back')).toHaveFocus();
+      expect(back).not.toHaveAttribute('tabindex');
+
+      await userEvent.tab();
+      await userEvent.keyboard('{Enter}');
+      expect(screen.getByText('Show back')).toHaveFocus();
+      expect(back).toHaveAttribute('inert');
+      expect(front).not.toHaveAttribute('inert');
+    });
+
+    it('goes to the front face when nothing there opened the back', async () => {
+      const { container } = render(<Card defaultFlipped />);
+      screen.getByText('Show front').focus();
+      await userEvent.keyboard('{Enter}');
+      expect(faces(container).front).toHaveFocus();
+    });
+
+    it('goes to the front face when the opener can no longer take the focus', () => {
+      const card = (flipped: boolean, disabled: boolean) => (
+        <Flip flipped={flipped}>
+          <button type="button" disabled={disabled}>
+            Opener
+          </button>
+          <button type="button">Closer</button>
+        </Flip>
+      );
+      const { container, rerender } = render(card(false, false));
+      screen.getByText('Opener').focus();
+      rerender(card(true, false));
+      screen.getByText('Closer').focus();
+      rerender(card(false, true));
+      expect(faces(container).front).toHaveFocus();
+    });
+
+    it('stays where it is when it is outside the card', () => {
+      const card = (flipped: boolean) => (
+        <>
+          <button type="button">Outside</button>
+          <Card flipped={flipped} />
+        </>
+      );
+      const { rerender } = render(card(false));
+      screen.getByText('Outside').focus();
+      rerender(card(true));
+      expect(screen.getByText('Outside')).toHaveFocus();
+      rerender(card(false));
+      expect(screen.getByText('Outside')).toHaveFocus();
+    });
+
+    it.each([
+      ['an effect', React.useEffect],
+      ['a layout effect', React.useLayoutEffect],
+    ])('leaves the choice to a page that moves it in %s', async (_, useHook) => {
+      function Page() {
+        const [flipped, setFlipped] = React.useState(false);
+        const inputRef = React.useRef<HTMLInputElement>(null);
+        useHook(() => {
+          if (flipped) {
+            inputRef.current?.focus();
+          }
+        }, [flipped]);
+        return (
+          <Flip flipped={flipped}>
+            <button type="button" onClick={() => setFlipped(true)}>
+              Edit
+            </button>
+            <input ref={inputRef} />
+          </Flip>
+        );
+      }
+      render(<Page />);
+      screen.getByText('Edit').focus();
+      await userEvent.keyboard('{Enter}');
+      expect(screen.getByRole('textbox')).toHaveFocus();
+    });
+
+    it('leaves the choice to content that takes it when it mounts', async () => {
+      render(
+        <Flip lazyBack>
+          <Flip.Target>
+            <button type="button">Edit</button>
+          </Flip.Target>
+          {/* oxlint-disable-next-line jsx-a11y/no-autofocus */}
+          <input autoFocus />
+        </Flip>
+      );
+      screen.getByText('Edit').focus();
+      await userEvent.keyboard('{Enter}');
+      expect(screen.getByRole('textbox')).toHaveFocus();
+    });
+  });
+
+  describe('reduced motion', () => {
+    const matchMedia = window.matchMedia;
+
+    beforeEach(() => {
+      window.matchMedia = ((query: string) => ({
+        ...matchMedia(query),
+        matches: query.includes('prefers-reduced-motion'),
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      })) as typeof window.matchMedia;
+    });
+
+    afterEach(() => {
+      window.matchMedia = matchMedia;
+    });
+
+    it('changes side with no turn and still ends the flip once', async () => {
+      const onTransitionEnd = jest.fn();
+      const { container } = render(
+        <Flip duration={0.8} onTransitionEnd={onTransitionEnd}>
+          <Flip.Target>
+            <button type="button">Show back</button>
+          </Flip.Target>
+          <div>Back</div>
+        </Flip>
+      );
+      const root = container.querySelector<HTMLElement>('.mantine-Flip-root')!;
+      expect(root.style.getPropertyValue('--flip-transition-duration')).toBe('0s');
+
+      screen.getByText('Show back').focus();
+      await userEvent.keyboard('{Enter}');
+      expect(onTransitionEnd).toHaveBeenCalledTimes(1);
+      expect(container.querySelector('[class*="flip-back-face"]')).toHaveFocus();
+    });
   });
 });

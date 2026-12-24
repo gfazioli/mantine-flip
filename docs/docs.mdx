@@ -20,6 +20,8 @@ import '@gfazioli/mantine-flip/styles.layer.css';
 
 ## Usage
 
+Give `Flip` a height, with `h` or from your own styles. The two faces are positioned absolutely, so they take no room on the page: without a height, what follows the card ends up under it.
+
 <Demo data={demos.configurator} />
 
 > **IMPORTANT**
@@ -100,7 +102,7 @@ You can disable the flip interaction by setting the `disabled` prop to `true`. W
 
 ## onTransitionEnd
 
-The `onTransitionEnd` callback is called when the flip animation completes. This is useful for triggering actions after the flip, such as focusing an input or fetching data.
+The `onTransitionEnd` callback is called when the flip animation completes, or as soon as the face has changed when there is no animation (`duration={0}` or reduced motion). This is useful for triggering actions after the flip, such as fetching data.
 
 <Demo data={demos.onTransitionEnd} />
 
@@ -115,6 +117,30 @@ Enable swipe gestures on touch devices with the `swipeable` prop. The swipe dire
 You can use `Flip.Target` to make any element clickable to toggle the flip state. This is useful when you want to trigger the flip from a button or a specific area of the card.
 
 <Demo data={demos.target} />
+
+## Accessibility
+
+**Hidden face.** The face that does not show is [`inert`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/inert): it cannot be clicked, reached with Tab or read by a screen reader.
+
+**Focus.** When the card turns while the focus is on the face that hides, the focus goes with the turn:
+
+- to the back: on the back face itself, so the next Tab reaches its first control;
+- to the front: on the element that opened the back, or on the front face when there is none.
+
+When the focus is elsewhere on the page, it stays there. To send it to a precise element, such as the first field of a form, focus it in an effect: your choice wins.
+
+```tsx
+const [flipped, setFlipped] = useState(false);
+const inputRef = useRef<HTMLInputElement>(null);
+
+useEffect(() => {
+  if (flipped) {
+    inputRef.current?.focus({ preventScroll: true });
+  }
+}, [flipped]);
+```
+
+**Reduced motion.** For people who ask their system for less motion, the face changes at once, with no turn, whatever `respectReducedMotion` is in your theme. `onTransitionEnd` is still called.
 
 ## Styled Flip component
 
