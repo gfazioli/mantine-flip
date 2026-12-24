@@ -67,7 +67,13 @@ Supports both controlled (`flipped` prop) and uncontrolled (`defaultFlipped` pro
 Requires an element child (uses `isElement`/`cloneElement`) — throws otherwise. Adds `data-disabled`/`aria-disabled` when disabled.
 
 ### Transition Callback
-`onTransitionEnd` fires when the CSS flip animation completes. Filters on `propertyName === 'transform'` and `event.target === event.currentTarget` to avoid bubbled transitions from children.
+`onTransitionEnd` fires when the CSS flip animation completes, or right after the commit when `duration` is `0`. Filters on `propertyName === 'transform'` and `event.target === event.currentTarget` to avoid bubbled transitions from children.
+
+### Focus
+The hidden face turns `inert` one commit after the flip (`settledFlipped` state), so the layout effect can move the focus while the old face still holds it: to the back face, or back to the element that opened it. A face gets `tabindex="-1"` only while it is focused. jsdom ignores `inert`: check focus changes in a real browser.
+
+### Reduced Motion
+`useReducedMotion` turns `duration` into `0`, whatever `theme.respectReducedMotion` says, for the CSS variable and for the completion logic alike, so `onTransitionEnd` still fires.
 
 ### Lazy Back Face
 `lazyBack` defers rendering of the back face until first flip. Uses a `useRef` flag (not state) to avoid extra re-renders. Disabling `lazyBack` at runtime immediately mounts the back face.

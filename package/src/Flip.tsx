@@ -8,7 +8,13 @@ import {
   useProps,
   useStyles,
 } from '@mantine/core';
-import { useDidUpdate, useMergedRef, useUncontrolled } from '@mantine/hooks';
+import {
+  useDidUpdate,
+  useIsomorphicEffect,
+  useMergedRef,
+  useReducedMotion,
+  useUncontrolled,
+} from '@mantine/hooks';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlipContextProvider } from './Flip.context';
 import { FlipBack } from './FlipBack/FlipBack';
@@ -35,7 +41,7 @@ export interface FlipBaseProps {
   /** Perspective value for flip animation. Default `1000px` */
   perspective?: string;
 
-  /** Flip animation duration in seconds. Default `.8` */
+  /** Flip animation duration in seconds. Always `0` when the user asks for reduced motion. Default `.8` */
   duration?: number;
 
   /** Flip animation timing function. Accepts any CSS timing function or `"spring"` for a physics-based spring curve. Default `ease-in-out` */
@@ -65,7 +71,7 @@ export interface FlipBaseProps {
   /** Called when Flip is shown front side */
   onFront?: () => void;
 
-  /** Called when the flip ends, including when duration is 0 */
+  /** Called when the flip ends, including when there is no animation (`duration={0}` or reduced motion) */
   onTransitionEnd?: () => void;
 
   /** When true, flip is disabled and Flip.Target clicks are ignored. Default `false` */
@@ -117,6 +123,33 @@ const resolveEasing = (easing: string | undefined): string => {
   return easing;
 };
 
+const getActiveElement = (node: HTMLElement | null) =>
+  ((node?.getRootNode() as Document | ShadowRoot | undefined)?.activeElement ??
+    null) as HTMLElement | null;
+
+const releaseFace = (event: FocusEvent) => {
+  const face = event.currentTarget as HTMLElement;
+  // The window losing the focus fires blur too, but the face is still the active element
+  if (getActiveElement(face) !== face) {
+    face.removeAttribute('tabindex');
+    face.removeEventListener('blur', releaseFace);
+  }
+};
+
+/** Focuses `target` when it is on the face and can take the focus, the face itself otherwise */
+const moveFocus = (face: HTMLElement, target: HTMLElement | null) => {
+  if (target && face.contains(target)) {
+    target.focus({ preventScroll: true });
+    if (getActiveElement(face) === target) {
+      return;
+    }
+  }
+  // A face takes the focus only here: a permanent tabindex would let every click on it do so
+  face.setAttribute('tabindex', '-1');
+  face.addEventListener('blur', releaseFace);
+  face.focus({ preventScroll: true });
+};
+
 const varsResolver = createVarsResolver<FlipFactory>((_, { perspective, easing, duration }) => ({
   root: {
     '--flip-perspective': perspective === undefined ? '1000px' : perspective,
@@ -133,7 +166,7 @@ export const Flip = polymorphicFactory<FlipFactory>((_props) => {
   const props = useProps('Flip', defaultProps, restProps);
   const {
     perspective,
-    duration,
+    duration: durationProp,
     easing,
     classNames,
     style,
@@ -158,10 +191,16 @@ export const Flip = polymorphicFactory<FlipFactory>((_props) => {
     ...others
   } = props;
 
+  const reducedMotion = useReducedMotion(false);
+  const duration = reducedMotion ? 0 : durationProp;
+
   const initialFlipped = flipped ?? defaultFlipped ?? false;
   const [rotateValue, setRotateValue] = useState<number>(initialFlipped ? -180 : 0);
   const backMountedRef = useRef(initialFlipped || !lazyBack);
   const rootRef = useRef<HTMLDivElement>(null);
+  const frontRef = useRef<HTMLDivElement>(null);
+  const backRef = useRef<HTMLDivElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const toggleFlipRef = useRef<() => void>(() => {});
 
@@ -179,7 +218,7 @@ export const Flip = polymorphicFactory<FlipFactory>((_props) => {
 
   const getStyles = useStyles<FlipFactory>({
     name: 'Flip',
-    props,
+    props: { ...props, duration },
     classes,
     className,
     style,
@@ -206,6 +245,24 @@ export const Flip = polymorphicFactory<FlipFactory>((_props) => {
       completionRef.current = 'animated';
     }
   }, [rotateValue]);
+
+  // The hidden face turns inert one commit after the flip: an inert element cannot keep the focus,
+  // so the focus has to leave it first.
+  const [settledFlipped, setSettledFlipped] = useState(_flipped);
+
+  useIsomorphicEffect(() => {
+    const hidden = _flipped ? frontRef.current : backRef.current;
+    const shown = _flipped ? backRef.current : frontRef.current;
+    const active = getActiveElement(hidden);
+    const focusLeaves = !!hidden?.contains(active);
+
+    if (focusLeaves && shown) {
+      moveFocus(shown, _flipped ? null : openerRef.current);
+    }
+    openerRef.current = _flipped && focusLeaves ? active : null;
+
+    setSettledFlipped(_flipped);
+  }, [_flipped]);
 
   useDidUpdate(() => {
     if (_flipped) {
@@ -396,14 +453,16 @@ export const Flip = polymorphicFactory<FlipFactory>((_props) => {
           onTransitionEnd={handleTransitionEnd}
         >
           <div
-            {...getStyles('flip-front-face', { style: { zIndex: 0 } })}
-            inert={_flipped || undefined}
+            ref={frontRef}
+            {...getStyles('flip-front-face', { style: { zIndex: 0 }, focusable: true })}
+            inert={(_flipped && settledFlipped) || undefined}
           >
             {frontChild}
           </div>
           <div
-            {...getStyles('flip-back-face', { style: backRotationStyle })}
-            inert={!_flipped || undefined}
+            ref={backRef}
+            {...getStyles('flip-back-face', { style: backRotationStyle, focusable: true })}
+            inert={(!_flipped && !settledFlipped) || undefined}
           >
             {_flipped || backMountedRef.current ? backChild : null}
           </div>
