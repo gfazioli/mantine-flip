@@ -267,14 +267,15 @@ export const Flip = polymorphicFactory<FlipFactory>((_props) => {
   }, [_flipped]);
 
   useDidUpdate(() => {
+    // In controlled mode the parent owns the state: the card keeps the face it shows
+    if (flipped !== undefined) {
+      return;
+    }
     if (_flipped) {
       directionResetRef.current = true;
     }
     setRotateValue(0);
-    // Only reset flipped state in uncontrolled mode; in controlled mode the parent owns the state
-    if (flipped === undefined) {
-      setFlipped(false);
-    }
+    setFlipped(false);
   }, [directionFlipIn, directionFlipOut, direction]);
 
   useDidUpdate(() => {
