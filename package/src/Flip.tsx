@@ -140,7 +140,7 @@ const releaseFace = (event: FocusEvent) => {
 const moveFocus = (face: HTMLElement, target: HTMLElement | null) => {
   if (target && face.contains(target)) {
     target.focus({ preventScroll: true });
-    if (getActiveElement(face) === target) {
+    if (face.contains(getActiveElement(face))) {
       return;
     }
   }
@@ -451,6 +451,11 @@ export const Flip = polymorphicFactory<FlipFactory>((_props) => {
             // Kept here, as content that mounts on the back can take the focus before any effect
             onFocus={(event) => {
               openerRef.current = event.target;
+            }}
+            onBlur={(event) => {
+              if (event.relatedTarget && !rootRef.current?.contains(event.relatedTarget)) {
+                openerRef.current = null;
+              }
             }}
           >
             {frontChild}

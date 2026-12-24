@@ -489,6 +489,49 @@ describe('Flip', () => {
       expect(faces(container).front).toHaveFocus();
     });
 
+    it('forgets the front control when content opened from outside takes it on mount', () => {
+      const card = (flipped: boolean) => (
+        <>
+          <button type="button">Outside</button>
+          <Flip flipped={flipped} lazyBack>
+            <button type="button">Front control</button>
+            {/* oxlint-disable-next-line jsx-a11y/no-autofocus */}
+            <input autoFocus />
+          </Flip>
+        </>
+      );
+      const { container, rerender } = render(card(false));
+      screen.getByText('Front control').focus();
+      screen.getByText('Outside').focus();
+      rerender(<>{card(true)}</>);
+      expect(screen.getByRole('textbox')).toHaveFocus();
+      rerender(<>{card(false)}</>);
+      expect(faces(container).front).toHaveFocus();
+    });
+
+    it('leaves the choice to an opener that passes it on', () => {
+      const card = (flipped: boolean, redirect: boolean) => (
+        <Flip flipped={flipped}>
+          <div>
+            <input />
+            <button
+              type="button"
+              onFocus={() => redirect && screen.getAllByRole('textbox')[0].focus()}
+            >
+              Opener
+            </button>
+          </div>
+          <button type="button">Closer</button>
+        </Flip>
+      );
+      const { rerender } = render(card(false, false));
+      screen.getByText('Opener').focus();
+      rerender(<>{card(true, true)}</>);
+      screen.getByText('Closer').focus();
+      rerender(<>{card(false, true)}</>);
+      expect(screen.getByRole('textbox')).toHaveFocus();
+    });
+
     it('stays where it is when it is outside the card', () => {
       const card = (flipped: boolean) => (
         <>
