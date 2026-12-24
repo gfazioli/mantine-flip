@@ -293,6 +293,25 @@ describe('Flip', () => {
     expect(onTransitionEnd).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps the face of a controlled card when the direction changes', () => {
+    const card = (direction: FlipDirection, flipped: boolean) => (
+      <Flip flipped={flipped} direction={direction}>
+        <div>Front</div>
+        <div>Back</div>
+      </Flip>
+    );
+    const { container, rerender } = render(card('horizontal', true));
+    const flipContainer = container.querySelector<HTMLElement>('[class*="flip-container"]')!;
+
+    rerender(<>{card('vertical', true)}</>);
+    expect(flipContainer.style.transform).toBe('rotateX(-180deg)');
+    expect(flipContainer.children[0]).toHaveAttribute('inert');
+
+    rerender(<>{card('vertical', false)}</>);
+    expect(flipContainer.style.transform).toBe('rotateX(0deg)');
+    expect(flipContainer.children[1]).toHaveAttribute('inert');
+  });
+
   it('ends a zero-duration flip once when the direction changes', () => {
     const onTransitionEnd = jest.fn();
     const card = (direction: FlipDirection) => (

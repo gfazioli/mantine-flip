@@ -58,7 +58,7 @@ Follows standard Mantine patterns: `useProps`, `useStyles`, `createVarsResolver`
 Either exactly 2 raw children (backward compat) or `Flip.Front`/`Flip.Back` compound components. Mixing is not allowed. `Flip.tsx` throws at render when either rule is broken: the guardrails are intentional.
 
 ### Controlled / Uncontrolled
-Supports both controlled (`flipped` prop) and uncontrolled (`defaultFlipped` prop) modes via `useUncontrolled`.
+Supports both controlled (`flipped` prop) and uncontrolled (`defaultFlipped` prop) modes via `useUncontrolled`. A change of `direction`, `directionFlipIn` or `directionFlipOut` turns an uncontrolled card back to the front; a controlled one keeps its face.
 
 ### Disabled State
 `disabled` prop blocks all flip interactions (Target clicks, `toggleFlip`, swipe).
