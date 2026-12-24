@@ -1,7 +1,7 @@
 import { render, screen, userEvent } from '@mantine-tests/core';
 import { Button } from '@mantine/core';
 import React from 'react';
-import { Flip, FlipProps } from './Flip';
+import { Flip, FlipDirection, FlipProps } from './Flip';
 
 describe('Flip', () => {
   it('renders without crashing', () => {
@@ -240,7 +240,7 @@ describe('Flip', () => {
     expect(onTransitionEnd).toHaveBeenCalledTimes(2);
   });
 
-  it('completes the rotation before the callback restores animation', async () => {
+  it('ends a zero-duration flip once, even when the callback sets a duration again', async () => {
     const onTransitionEnd = jest.fn();
 
     function Card() {
@@ -290,7 +290,19 @@ describe('Flip', () => {
     const event = new Event('transitionend', { bubbles: true });
     Object.defineProperty(event, 'propertyName', { value: 'transform' });
     flipContainer.dispatchEvent(event);
-    flipContainer.dispatchEvent(event);
+    expect(onTransitionEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it('ends a zero-duration flip once when the direction changes', () => {
+    const onTransitionEnd = jest.fn();
+    const card = (direction: FlipDirection) => (
+      <Flip defaultFlipped direction={direction} duration={0} onTransitionEnd={onTransitionEnd}>
+        <div>Front</div>
+        <div>Back</div>
+      </Flip>
+    );
+    const { rerender } = render(card('horizontal'));
+    rerender(<>{card('vertical')}</>);
     expect(onTransitionEnd).toHaveBeenCalledTimes(1);
   });
 
@@ -436,9 +448,9 @@ describe('Flip', () => {
       );
       const { container, rerender } = render(card(false, false));
       screen.getByText('Opener').focus();
-      rerender(card(true, false));
+      rerender(<>{card(true, false)}</>);
       screen.getByText('Closer').focus();
-      rerender(card(false, true));
+      rerender(<>{card(false, true)}</>);
       expect(faces(container).front).toHaveFocus();
     });
 
@@ -451,9 +463,9 @@ describe('Flip', () => {
       );
       const { rerender } = render(card(false));
       screen.getByText('Outside').focus();
-      rerender(card(true));
+      rerender(<>{card(true)}</>);
       expect(screen.getByText('Outside')).toHaveFocus();
-      rerender(card(false));
+      rerender(<>{card(false)}</>);
       expect(screen.getByText('Outside')).toHaveFocus();
     });
 

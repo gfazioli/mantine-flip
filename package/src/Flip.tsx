@@ -230,19 +230,13 @@ export const Flip = polymorphicFactory<FlipFactory>((_props) => {
   });
 
   const directionResetRef = useRef(false);
-  const completionRef = useRef<'animated' | 'pending' | 'done'>('animated');
+  const instantRef = useRef(false);
 
-  const completeFlip = useCallback(() => {
-    completionRef.current = 'done';
-    onTransitionEnd?.();
-  }, [onTransitionEnd]);
-
-  // Wait for the new transform to reach the DOM before a callback can restore animation.
+  // A turn with no duration emits no `transitionend`: it ends as soon as its rotation is in the DOM
   useDidUpdate(() => {
-    if (completionRef.current === 'pending') {
-      completeFlip();
-    } else {
-      completionRef.current = 'animated';
+    instantRef.current = duration === 0;
+    if (instantRef.current) {
+      onTransitionEnd?.();
     }
   }, [rotateValue]);
 
@@ -282,12 +276,7 @@ export const Flip = polymorphicFactory<FlipFactory>((_props) => {
   }, [directionFlipIn, directionFlipOut, direction]);
 
   useDidUpdate(() => {
-    completionRef.current = duration === 0 ? 'pending' : 'animated';
     if (directionResetRef.current) {
-      // A direction reset can commit the front rotation together with the face change.
-      if (duration === 0 && rotateValue === 0) {
-        completeFlip();
-      }
       directionResetRef.current = false;
       return;
     }
@@ -382,14 +371,14 @@ export const Flip = polymorphicFactory<FlipFactory>((_props) => {
   const handleTransitionEnd = useCallback(
     (event: React.TransitionEvent<HTMLDivElement>) => {
       if (
-        completionRef.current === 'animated' &&
+        !instantRef.current &&
         event.propertyName === 'transform' &&
         event.target === event.currentTarget
       ) {
-        completeFlip();
+        onTransitionEnd?.();
       }
     },
-    [completeFlip]
+    [onTransitionEnd]
   );
 
   // Swipe gesture support
