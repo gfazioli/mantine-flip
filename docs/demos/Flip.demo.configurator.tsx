@@ -14,10 +14,10 @@ import {
 } from '@mantine/core';
 import { MantineDemo } from '@mantinex/demo';
 
-function Wrapper({ perspective, ...props }: any) {
+function Wrapper(props: any) {
   return (
     <Center>
-      <Flip h={200} w={400} perspective={`${perspective}px`} {...props}>
+      <Flip h={200} w={400} {...props}>
         <Card shadow="sm" padding="lg" radius="md" withBorder>
           <Card.Section>
             <Image
@@ -183,13 +183,11 @@ export const configurator: MantineDemo = {
       libraryValue: 'ease-in-out',
     },
     {
+      type: 'select',
       prop: 'perspective',
-      type: 'number',
-      initialValue: 1000,
-      libraryValue: 1000,
-      step: 100,
-      min: 0,
-      max: 5000,
+      data: ['400px', '700px', '1000px', '2000px', '5000px'],
+      initialValue: '1000px',
+      libraryValue: '1000px',
     },
     {
       prop: 'duration',

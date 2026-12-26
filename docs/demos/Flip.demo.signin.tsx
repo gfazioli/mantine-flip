@@ -16,8 +16,22 @@ import { useState } from 'react';
 import classes from './FlipDemoSignIn.module.css';
 
 const code = `
-function Demo() {
+import { useState } from 'react';
+import { Flip } from '@gfazioli/mantine-flip';
+import {
+  Anchor,
+  Button,
+  Checkbox,
+  Container,
+  Group,
+  Paper,
+  PasswordInput,
+  Text,
+  TextInput,
+  Title,
+} from '@mantine/core';
 
+function Demo() {
   const [flipped, setFlipped] = useState(false);
 
   function SignIn() {
@@ -53,7 +67,7 @@ function Demo() {
 
   return (
     <Container size={420} my={40}>
-      <Title ta="center" className={classes.title}>
+      <Title ta="center">
       {!flipped ? "Welcome back!" : "Create an account"}
       </Title>
       
