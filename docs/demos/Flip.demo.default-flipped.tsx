@@ -4,6 +4,7 @@ import { MantineDemo } from '@mantinex/demo';
 
 const code = `
 import { Flip } from '@gfazioli/mantine-flip';
+import { Button, Code, Group, Paper } from '@mantine/core';
 
 function Demo() {
   return (

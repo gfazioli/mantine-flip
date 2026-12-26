@@ -8,6 +8,7 @@ import { Flip } from '@gfazioli/mantine-flip';
 import { Badge, Button, Card, Flex, Image, SimpleGrid, Stack, Text, Title } from '@mantine/core';
 
 import testData from './data';
+import { IconArrowRight } from '@tabler/icons-react';
 
 function Demo() {
   const WIDGET_HEIGHT = 360;

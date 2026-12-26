@@ -5,6 +5,7 @@ import { FlipStylesApi } from '../styles-api/Flip.styles-api';
 
 const code = `
 import { Flip } from '@gfazioli/mantine-flip';
+import { Button, Paper } from '@mantine/core';
 
 function Demo() {
   return (

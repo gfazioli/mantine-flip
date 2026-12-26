@@ -74,6 +74,7 @@ function Wrapper({ perspective, ...props }: any) {
 
 const code = `
 import { Flip } from '@gfazioli/mantine-flip';
+import { Badge, Button, Card, Center, Group, Image, Paper, Stack, Switch, Text, Title } from '@mantine/core';
 
 function Demo() {
   return (
