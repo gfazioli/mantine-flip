@@ -2,7 +2,7 @@
 
 > A Mantine component that flips the content of the component when hovered over.
 
-- Version: 4.1.1
+- Version: 4.1.2
 - Install: `npm install @gfazioli/mantine-flip`
 - Import: `import { Flip } from '@gfazioli/mantine-flip';`
 - Styles, required once at the root of the application, after `@mantine/core/styles.css`: `import '@gfazioli/mantine-flip/styles.css';`
